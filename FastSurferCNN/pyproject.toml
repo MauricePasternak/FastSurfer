@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-vinn-segment = "FastSurferCNN.vinn_cli:app"
+vinn = "FastSurferCNN.vinn_cli:app"
 
 [tool.setuptools.packages.find]
 where = [".."]

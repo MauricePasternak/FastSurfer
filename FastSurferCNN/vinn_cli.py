@@ -183,7 +183,7 @@ def main(
     try:
         code = run(args)
     except (OSError, ValueError) as error:
-        print(f"vinn-segment: {error}", file=sys.stderr)
+        print(f"vinn: {error}", file=sys.stderr)
         raise typer.Exit(1) from error
     raise typer.Exit(code)
 
