@@ -1,0 +1,25 @@
+# Segmentation-only packaging of the existing FastSurferCNN implementation.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastsurfer-vinn"
+version = "2.6.1"
+description = "Standalone FastSurferVINN segmentation, without surface reconstruction"
+requires-python = ">=3.12"
+dependencies = [
+    "torch", "torchvision", "numpy", "scipy", "nibabel", "pandas",
+    "scikit-image", "SimpleITK", "matplotlib", "PyYAML", "yacs", "requests",
+    "tqdm", "packaging", "typer>=0.27,<1",
+]
+
+[project.scripts]
+vinn-segment = "FastSurferCNN.vinn_cli:app"
+
+[tool.setuptools.packages.find]
+where = [".."]
+include = ["FastSurferCNN*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml", "*.tsv", "*.txt", "*.json", "*.csv"]
