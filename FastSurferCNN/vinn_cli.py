@@ -9,6 +9,8 @@ from typing import Annotated
 
 import typer
 
+from ._nifti import Geometry, _header, resolved_input
+
 
 OUTPUTS = {
     "--asegdkt_segfile": "segmentation.nii.gz",
@@ -95,7 +97,16 @@ def run(args):
     command = build_command(args)
     print(shlex.join(command), flush=True)
     if args.dry_run:
+        if args.t1.name.lower().endswith((".nii", ".nii.gz")):
+            _header(args.t1, args.geometry)
+        elif args.geometry != "auto":
+            raise ValueError("geometry selection requires NIfTI")
         return 0
+    with resolved_input(args.t1, args.geometry) as source:
+        return _predict(args, command, source)
+
+
+def _predict(args, command, source):
     for key in ("PYTHONHOME", "PYTHONPATH", "FASTSURFER_HOME", "FREESURFER_HOME"):
         os.environ.pop(key, None)
     for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS"):
@@ -105,6 +116,7 @@ def run(args):
     from FastSurferCNN.utils.logging import setup_logging
 
     options = make_parser().parse_args(command[5:])
+    options.orig_name = str(source)
     if options.device in ("cuda", "auto"):
         import torch
 
@@ -128,7 +140,7 @@ def run(args):
 
 
 @app.command(
-    help="Native GPU VINN segmentation. No container, FreeSurfer, N4, lesion filling, or surfaces.",
+    help="Native VINN segmentation. No container, FreeSurfer, N4, lesion filling, or surfaces.",
     epilog=(
         "Outputs: segmentation.nii.gz (DKT+aseg labels), conformed.nii.gz, "
         "brain-mask.nii.gz, aseg.nii.gz, inference.log. Default: LIA/isotropic conforming. "
@@ -142,6 +154,7 @@ def main(
     output_dir: Annotated[
         Path, typer.Option("--output-dir", help="New directory for flat image outputs", rich_help_panel="Outputs")
     ],
+    geometry: Geometry = "auto",
     device: Annotated[str, typer.Option(help="cuda, cuda:N, cpu, or auto", rich_help_panel="Inference")] = "cuda",
     viewagg_device: Annotated[
         str, typer.Option("--viewagg-device", help="Device for combining views", rich_help_panel="Inference")
@@ -171,6 +184,7 @@ def main(
         raise typer.BadParameter("--keepgeom and --vox-size are mutually exclusive")
     args = SimpleNamespace(
         t1=t1,
+        geometry=geometry,
         output_dir=output_dir,
         device=device,
         viewagg_device=viewagg_device,
